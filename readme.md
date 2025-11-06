@@ -1,6 +1,7 @@
 # <a name="structure"></a> Structure
 
 Bien structurer un projet Node.js avec Express offre plusieurs avantages, tels que la facilité de maintenance, la scalabilité, la lisibilité du code, et la facilité d'ajout de nouvelles fonctionnalités. Voici à quoi pourrait ressembler une bonne structure pour un projet Node.js avec Express :
+
 <pre>
 📂 public
 📂 node_modules
@@ -77,7 +78,7 @@ Voici la liste des dépendances qui viennent préinstallées par défaut. Assure
 |          ejs          |                       Moteur de template pour nodejs                       |
 |         i18n          |                            Internationalisation                            |
 |     jsonwebtoken      |                   Gestion des tokens d'authentification                    |
-|        date-fns       |                           Manipulation des dates                           |
+|       date-fns        |                           Manipulation des dates                           |
 |        mysql2         |                          Driver pour gerer mysql                           |
 |      nodemailer       |                          Pour envoyer les emails                           |
 |        nodemon        |            Gerer le hotrefresh apres enregistrement du fichier             |
@@ -164,9 +165,9 @@ utilisateur_routes.post('/utilisateurs', validateSchema(createUtilisateurSchema)
 
 ## Nomenclature des fichiers
 
-`Règle 8`  : Utilisez toujours un suffixe pour indiquer le rôle ou la responsabilité du fichier par ex: `utilisateurs.controller.js`, `Utilisateur.model.js` ect.
+`Règle 8` : Utilisez toujours un suffixe pour indiquer le rôle ou la responsabilité du fichier par ex: `utilisateurs.controller.js`, `Utilisateur.model.js` ect.
 
-`Règle 9`  : Le nom d'un fichier contenant une classe doit commencer par une lettre majuscule
+`Règle 9` : Le nom d'un fichier contenant une classe doit commencer par une lettre majuscule
 
 `Règle 10` : Les constantes doivent toujours être écrites en majuscules.
 
@@ -191,7 +192,7 @@ utilisateur_routes.post('/utilisateurs', validateSchema(createUtilisateurSchema)
 `Règle 14`: Les noms de fichiers des models doivent toujours commencer par une majuscule.
 
 ```
-✅ Utilisateurs_tokens.model.js
+✅ UtilisateurToken.model.js
 ❌ UtilisateursTokens.model.js
 ❌ utilisateurs_tokens.model.js
 ```
