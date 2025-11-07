@@ -1,5 +1,5 @@
 const express = require("express")
-const auth_controller = require("../../controllers/auth/auth.controller")
+const auth_controller = require("../../controllers/auth/Auth.controller")
 const auth_riders_routes = express.Router()
 /**
 /**

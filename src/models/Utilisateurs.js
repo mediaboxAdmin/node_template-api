@@ -31,11 +31,6 @@ const Utilisateurs = sequelize.define(
          allowNull: true,
          defaultValue: null,
       },
-      ID_RIDER: {
-         type: DataTypes.INTEGER,
-         allowNull: true,
-         defaultValue: null,
-      },
       USERNAME: {
          type: DataTypes.STRING(250),
          allowNull: false,
@@ -48,16 +43,7 @@ const Utilisateurs = sequelize.define(
          type: DataTypes.INTEGER,
          allowNull: false,
       },
-      ID_CORP_CORPORATE: {
-         type: DataTypes.INTEGER,
-         allowNull: true,
-      },
       IS_ACTIF: {
-         type: DataTypes.BOOLEAN,
-         allowNull: false,
-         defaultValue: 0,
-      },
-      HAS_CALL: {
          type: DataTypes.BOOLEAN,
          allowNull: false,
          defaultValue: 0,
