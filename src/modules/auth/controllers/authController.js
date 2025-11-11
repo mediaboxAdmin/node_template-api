@@ -1,25 +1,28 @@
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
+// eslint-disable-next-line no-unused-vars
+const express = require("express")
 
-const Utilisateurs = require("../../models/Utilisateurs")
-const UtilisateurToken = require("../../models/Utilisateurs_tokens")
+const Utilisateurs = require("../../administration/models/Utilisateurs")
+const UtilisateurToken = require("../../administration/models/Utilisateurs_tokens")
 
-const RESPONSE_CODES = require("../../constants/RESPONSE_CODES")
+const { loginSchema, getNewAccessTokenSchema, changePWDSchema } = require("../validation/authValidation")
 
-const { loginSchema, getNewAccessTokenSchema, changePWDSchema } = require("../../schemas/auth.schema")
-
-const { formatYupErrors } = require("../../utils/helpers")
+const RESPONSE_CODES = require("../../../constants/RESPONSE_CODES")
+const RESPONSE_STATUS = require("../../../constants/RESPONSE_STATUS")
+const { formatYupErrors } = require("../../../utils/helpers")
+const loginUser = require("../services/loginUser")
 
 /**
  * Permet de vérifier la connexion d'un utilisateur
  * @author NIREMA ELOGE <nirema.eloge@mediabox.bi>
+ * @date 23/12/2025
  * @param {express.Request} res
  * @param {express.Response} res
  */
 const login = async (req, res) => {
    try {
       const { email, password, deviceInfo: deviceInfoStr } = req.body
-
       let deviceInfo
 
       if (deviceInfoStr) {
@@ -30,7 +33,6 @@ const login = async (req, res) => {
          await loginSchema.validate(req.body, { abortEarly: false })
       } catch (validationError) {
          const errors = formatYupErrors(validationError)
-
          return res.status(RESPONSE_CODES.UNPROCESSABLE_ENTITY).json({
             statusCode: RESPONSE_CODES.UNPROCESSABLE_ENTITY,
             httpStatus: RESPONSE_STATUS.UNPROCESSABLE_ENTITY,
@@ -39,75 +41,14 @@ const login = async (req, res) => {
          })
       }
 
-      const userObject = await Utilisateurs.findOne({
-         where: { EMAIL: email, IS_ACTIF: 1 },
-         attributes: [
-            "ID_UTILISATEUR",
-            "PASSWORD",
-            "ID_PROFIL",
-            "TELEPHONE",
-            "EMAIL",
-            "NOM",
-            "PRENOM",
-            "IS_ACTIF",
-            "IMAGE",
-         ],
-      })
-
-      if (userObject) {
-         const user = userObject.toJSON()
-
-         const validPassword = await bcrypt.compare(password, user.PASSWORD)
-
-         if (validPassword) {
-            const tokenData = {
-               user: user.ID_UTILISATEUR,
-               ID_PROFIL: PROFILS.admin,
-            }
-
-            const token = generateToken(tokenData, TOKENS_CONFIG.APP_ACCESS_TOKEN_MAX_AGE)
-            const JWT_REFRESH_PRIVATE_KEY = process.env.JWT_REFRESH_PRIVATE_KEY
-            const refreshToken = jwt.sign(tokenData, JWT_REFRESH_PRIVATE_KEY, {
-               expiresIn: TOKENS_CONFIG.REFRESH_TOKEN_MAX_AGE,
-            })
-
-            await UtilisateurToken.create({
-               ID_UTILISATEUR: user.ID_UTILISATEUR,
-               REFRESH_TOKEN: refreshToken,
-               userAgent: deviceInfo?.userAgent,
-               vendor: deviceInfo?.vendor,
-               platform: deviceInfo?.platform,
-               appCodeName: deviceInfo?.appCodeName,
-               appName: deviceInfo?.appName,
-               appVersion: deviceInfo?.appVersion,
-               browserName: deviceInfo?.browserName,
-               browserVersion: deviceInfo?.browserVersion,
-               osName: deviceInfo?.osName,
-               osVersion: deviceInfo?.osVersion,
-               mobile: deviceInfo?.mobile,
-            })
-
-            const { PASSWORD, ...other } = user
-
-            res.status(RESPONSE_CODES.CREATED).json({
-               statusCode: RESPONSE_CODES.CREATED,
-               httpStatus: RESPONSE_STATUS.CREATED,
-               message: "Vous êtes connecté avec succès",
-               result: {
-                  ...other,
-                  token,
-                  REFRESH_TOKEN: refreshToken,
-               },
-            })
-         } else {
-            const errors = { main: ["Identifiants incorrects"] }
-            res.status(RESPONSE_CODES.NOT_FOUND).json({
-               statusCode: RESPONSE_CODES.NOT_FOUND,
-               httpStatus: RESPONSE_STATUS.NOT_FOUND,
-               message: "Utilisateur n'existe pas",
-               result: errors,
-            })
-         }
+      const { succes, user } = await loginUser(email, password, deviceInfo)
+      if (succes && user) {
+         res.status(RESPONSE_CODES.CREATED).json({
+            statusCode: RESPONSE_CODES.CREATED,
+            httpStatus: RESPONSE_STATUS.CREATED,
+            message: "Vous êtes connecté avec succès",
+            result: user,
+         })
       } else {
          const errors = { main: ["Identifiants incorrects"] }
          res.status(RESPONSE_CODES.NOT_FOUND).json({
@@ -117,8 +58,7 @@ const login = async (req, res) => {
             result: errors,
          })
       }
-   } catch (error) {
-      console.log(error)
+   } catch {
       res.status(RESPONSE_CODES.INTERNAL_SERVER_ERROR).json({
          statusCode: RESPONSE_CODES.INTERNAL_SERVER_ERROR,
          httpStatus: RESPONSE_STATUS.INTERNAL_SERVER_ERROR,
@@ -165,8 +105,7 @@ const logout = async (req, res) => {
          httpStatus: RESPONSE_STATUS.OK,
          message: "Utilisateur deconnecte avec succes",
       })
-   } catch (error) {
-      console.log(error)
+   } catch {
       res.status(RESPONSE_CODES.INTERNAL_SERVER_ERROR).json({
          statusCode: RESPONSE_CODES.INTERNAL_SERVER_ERROR,
          httpStatus: RESPONSE_STATUS.INTERNAL_SERVER_ERROR,
@@ -237,8 +176,7 @@ const getNewAccessToken = async (req, res) => {
                   message: "Nouveau access token",
                   result: generateToken(tokenData, maxAge),
                })
-            } catch (error) {
-               console.log(error)
+            } catch {
                res.status(RESPONSE_CODES.INTERNAL_SERVER_ERROR).json({
                   statusCode: RESPONSE_CODES.INTERNAL_SERVER_ERROR,
                   httpStatus: RESPONSE_STATUS.INTERNAL_SERVER_ERROR,
@@ -247,8 +185,7 @@ const getNewAccessToken = async (req, res) => {
             }
          },
       )
-   } catch (error) {
-      console.log(error)
+   } catch {
       res.status(RESPONSE_CODES.INTERNAL_SERVER_ERROR).json({
          statusCode: RESPONSE_CODES.INTERNAL_SERVER_ERROR,
          httpStatus: RESPONSE_STATUS.INTERNAL_SERVER_ERROR,
@@ -292,8 +229,7 @@ const findUserInfo = async (req, res) => {
             message: "Utilisateur non trouvée",
          })
       }
-   } catch (error) {
-      console.log(error)
+   } catch {
       res.status(RESPONSE_CODES.INTERNAL_SERVER_ERROR).json({
          statusCode: RESPONSE_CODES.INTERNAL_SERVER_ERROR,
          httpStatus: RESPONSE_STATUS.INTERNAL_SERVER_ERROR,
@@ -309,7 +245,9 @@ const findUserInfo = async (req, res) => {
 const sendConfirmationCode = (numero, email, __, baseUrl) => {
    // Placeholder for missing functions/constants
    const generateCode = () => "1234"
+   // eslint-disable-next-line no-console
    const sendSMS = (num, msg) => console.log(`[SMS] Sending to ${num}: ${msg}`)
+   // eslint-disable-next-line no-console
    const sendMail = (options) => console.log(`[MAIL] Sending to ${options.to}: ${options.subject}`)
    const LUMITEL_PHONE_NUMBER_STARTS = ["65", "66"]
 
@@ -387,8 +325,7 @@ const changePWD = async (req, res) => {
          httpStatus: RESPONSE_STATUS.CREATED,
          message: "Le mot de passe a été modifié avec succès",
       })
-   } catch (error) {
-      console.log(error)
+   } catch {
       res.status(RESPONSE_CODES.INTERNAL_SERVER_ERROR).json({
          statusCode: RESPONSE_CODES.INTERNAL_SERVER_ERROR,
          httpStatus: RESPONSE_STATUS.INTERNAL_SERVER_ERROR,

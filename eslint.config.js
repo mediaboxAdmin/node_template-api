@@ -13,7 +13,7 @@ module.exports = [
       rules: {
          "no-return-await": "error",
          "callback-return": ["error", ["next", "done", "callback"]],
-         "no-console": "warn",
+         "no-console": "error",
          "no-unused-vars": ["error", { argsIgnorePattern: "^_", ignoreRestSiblings: true }],
          "no-duplicate-res-send": "off",
          "no-process-exit": "error",

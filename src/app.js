@@ -9,15 +9,27 @@ const fileUpload = require("express-fileupload")
 const RESPONSE_CODES = require("./constants/RESPONSE_CODES")
 const RESPONSE_STATUS = require("./constants/RESPONSE_STATUS")
 const app = express()
+const helmet = require("helmet")
+const compression = require("compression")
+const { rateLimit } = require("express-rate-limit")
+const limiter = rateLimit({
+   windowMs: 15 * 60 * 1000, // 15 minutes
+   limit: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes).
+   standardHeaders: "draft-8", // draft-6: `RateLimit-*` headers; draft-7 & draft-8: combined `RateLimit` header
+   legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
+   ipv6Subnet: 56, // Set to 60 or 64 to be less aggressive, or 52 or 48 to be more aggressive
+   // store: ... , // Redis, Memcached, etc. See below.
+})
+
 dotenv.config({ path: path.join(__dirname, "./.env") })
 
 const { Server } = require("socket.io")
-const authRouter = require("./routes/auth/auth_router")
-
-const bindUserWithRefreshToken = require("./middlewares/bindUserWithRefreshToken")
+const authRouter = require("./modules/auth/routes/authRouter")
 const handleSocketEvents = require("./socket")
 const i18n = require("i18n")
 const { ALLOWED_ORIGINS } = require("./config/app")
+const errorHandler = require("./middlewares/errorHandler")
+const bindUserWithRefreshToken = require("./modules/auth/middlewares/bindUserWithRefreshToken")
 
 i18n.configure({
    locales: ["fr", "en"],
@@ -42,6 +54,9 @@ const corsOptions = {
       }
    },
 }
+app.use(helmet())
+app.use(limiter)
+app.use(compression())
 app.use(cors(corsOptions))
 app.set("view engine", "ejs")
 app.use(express.static(__dirname + "/public"))
@@ -58,10 +73,11 @@ app.all("*", (req, res) => {
    res.status(RESPONSE_CODES.NOT_FOUND).json({
       statusCode: RESPONSE_CODES.NOT_FOUND,
       httpStatus: RESPONSE_STATUS.NOT_FOUND,
-      message: "Route non trouvée",
+      message: req.__("routeNotFound"),
       result: [],
    })
 })
+app.use(errorHandler)
 
 const isHttps = process.env.ENABLE_HTTPS === 1
 
@@ -82,7 +98,7 @@ const io = new Server(server, {
 // sockets
 handleSocketEvents(io)
 io.on("disconnect", () => {
-   console.log("user disconnected")
+   // console.log("user disconnected")
 })
 
 app.io = io

@@ -1,5 +1,5 @@
 const { DataTypes } = require("sequelize")
-const sequelize = require("../utils/sequerize")
+const sequelize = require("../../../utils/sequerize")
 const Utilisateurs = require("./Utilisateurs")
 
 /**

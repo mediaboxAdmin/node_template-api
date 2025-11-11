@@ -1,8 +1,8 @@
 const jwt = require("jsonwebtoken")
 const dotenv = require("dotenv")
 const { Op } = require("sequelize")
-const UtilisateurToken = require("../models/Utilisateurs_tokens")
-const Utilisateurs = require("../models/Utilisateurs")
+const UtilisateurToken = require("../../administration/models/Utilisateurs_tokens")
+const Utilisateurs = require("../../administration/models/Utilisateurs")
 dotenv.config()
 
 /**
